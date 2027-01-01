@@ -7,84 +7,372 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            fuhe: {
-              green: '#1B5E20',
-              greenLight: '#2E7D32',
-              navy: '#1A237E',
-              gold: '#C5A059',
-              goldLight: '#DFC080',
-              ivory: '#FAF9F6',
-              paper: '#F4F1EA'
-            }
-          },
-          fontFamily: {
-            serif: ['"Noto Serif TC"', 'serif'],
-            sans: ['"Noto Sans TC"', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --fuhe-green: #1B5E20;
+      --fuhe-navy: #1A237E;
+      --fuhe-gold: #C5A059;
+      --fuhe-ivory: #FAF9F6;
+    }
     body {
-      background-color: #FAF9F6;
-      color: #1F2937;
       font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--fuhe-ivory);
+      color: #1f2937;
       -webkit-tap-highlight-color: transparent;
     }
-    .font-ceremony {
-      font-family: 'Noto Serif TC', serif;
-    }
-    .gold-border-bottom {
-      border-bottom: 3px solid #C5A059;
-    }
-    .signature-pad-container {
-      touch-action: none;
-      background-image: linear-gradient(#f3f4f6 1px, transparent 1px),
-                        linear-gradient(90deg, #f3f4f6 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-    .card-hover {
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    .card-hover:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px -5px rgba(27, 94, 32, 0.12), 0 8px 10px -6px rgba(197, 160, 89, 0.15);
-    }
-    .tab-btn-active {
-      background-color: #1B5E20;
-      color: #FFFFFF;
-      border-color: #1B5E20;
-      box-shadow: 0 4px 12px rgba(27, 94, 32, 0.25);
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.3s ease-out forwards;
-    }
+    .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+    .gold-border { border-color: var(--fuhe-gold); }
+    .bg-fuhe-green { background-color: var(--fuhe-green); }
+    .text-fuhe-green { color: var(--fuhe-green); }
+    .bg-fuhe-navy { background-color: var(--fuhe-navy); }
+    .text-fuhe-navy { color: var(--fuhe-navy); }
+    canvas#sigCanvas { touch-action: none; cursor: crosshair; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 純白底頁首（校徽自然融入） -->
-  <header class="bg-white gold-border-bottom shadow-sm sticky top-0 z-30">
+  <!-- 純白底頁首（直接顯示您上傳的 福和logo.png） -->
+  <header class="bg-white border-b-2 gold-border shadow-sm sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <!-- 校徽與典禮名稱 -->
-        <div class="flex items-center gap-3 sm:gap-4">
-          <div class="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-white flex items-center justify-center">
-            <!-- 福和國中 SVG 校徽 -->
-            <svg viewBox="0 0 120 120" class="w-full h-full" aria-label="福和國中校徽">
-              <circle cx="60" cy="48" r="36" fill="none" stroke="#1B8A2F" stroke-width="4.5" />
-              <!-- 底部三條水紋/地面線 -->
-              <line x1="27" y1="67" x2="93" y2="67" stroke="#1B8A2F" stroke-width="3.2" stroke-linecap="round" />
-              <line x1="33" y1="73" x2="87" y2="73" stroke="#1B8A2F" stroke-width="2.8" stroke-linecap="round" />
-              <line x1="42" y1="79" x2="78" y2="79" stroke="#1B8A2F" stroke-
+        <div class="flex items-center gap-3.5">
+          <img src="./福和logo.png" alt="福和國中校徽" class="w-14 h-14 sm:w-16 sm:h-16 object-contain shrink-0" />
+          <div>
+            <div class="text-xs font-semibold tracking-widest text-fuhe-navy uppercase">
+              FUHE JUNIOR HIGH SCHOOL
+            </div>
+            <h1 id="headerCeremonyTitle" class="font-serif-tc text-xl sm:text-2xl font-bold text-fuhe-green leading-tight">
+              新北市立福和國中 典禮電子簽到系統
+            </h1>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 justify-between md:justify-end">
+          <div id="syncStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="syncText">準備連線...</span>
+          </div>
+          <button onclick="loadGuests(true)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
+            <span>↻</span> 重新整理
+          </button>
+        </div>
+      </div>
+
+      <nav class="flex gap-2 mt-3 border-t border-gray-100 pt-2.5 overflow-x-auto">
+        <button data-tab="checkin" class="main-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-fuhe-green text-white shadow-sm">
+          貴賓報到
+        </button>
+        <button data-tab="stage" class="main-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-gray-700 hover:bg-gray-100">
+          典禮台看板
+        </button>
+        <button data-tab="admin" class="main-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-gray-700 hover:bg-gray-100">
+          系統管理
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- 分頁一：貴賓報到 -->
+    <section id="tab-checkin" class="tab-panel space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div id="categoryTabs" class="flex flex-wrap gap-2"></div>
+        <div class="relative w-full sm:w-64">
+          <input id="searchInput" type="text" placeholder="搜尋姓名或職稱..." class="w-full pl-3 pr-8 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700 bg-white" />
+          <span class="absolute right-2.5 top-2 text-gray-400 text-sm">⌕</span>
+        </div>
+      </div>
+      <div id="guestGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 分頁二：典禮台看板 -->
+    <section id="tab-stage" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="font-serif-tc text-xl font-bold text-fuhe-navy">典禮台貴賓蒞臨看板</h2>
+            <p class="text-xs text-gray-500 mt-0.5">即時同步接待處手寫簽到資訊（每 4 秒自動更新）</p>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700 select-none">
+            <input id="autoRefreshToggle" type="checkbox" checked class="w-4 h-4 accent-emerald-700" />
+            自動同步
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div class="bg-stone-50 rounded-xl p-3.5 border border-stone-200 text-center">
+            <div class="text-xs text-gray-500">應到貴賓</div>
+            <div id="statTotal" class="text-2xl font-bold text-gray-800 mt-1">0</div>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3.5 border border-emerald-200 text-center">
+            <div class="text-xs text-emerald-700">已報到</div>
+            <div id="statChecked" class="text-2xl font-bold text-fuhe-green mt-1">0</div>
+          </div>
+          <div class="bg-amber-50 rounded-xl p-3.5 border border-amber-200 text-center">
+            <div class="text-xs text-amber-700">待報到</div>
+            <div id="statPending" class="text-2xl font-bold text-amber-700 mt-1">0</div>
+          </div>
+          <div class="bg-indigo-50 rounded-xl p-3.5 border border-indigo-200 text-center">
+            <div class="text-xs text-indigo-700">報到率</div>
+            <div id="statRate" class="text-2xl font-bold text-fuhe-navy mt-1">0%</div>
+          </div>
+        </div>
+
+        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-700 to-amber-500 transition-all duration-500" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="font-serif-tc text-lg font-bold text-fuhe-green mb-3">已蒞臨貴賓（依報到時間新到舊）</h3>
+        <div id="stageCheckedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+        <h3 class="font-serif-tc text-base font-bold text-gray-700 mb-3">尚未報到名單</h3>
+        <div id="stagePendingList" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 分頁三：系統管理 -->
+    <section id="tab-admin" class="tab-panel hidden">
+      <div id="adminLockScreen" class="max-w-md mx-auto bg-white rounded-2xl shadow-md border border-amber-200 p-8 text-center mt-8">
+        <div class="w-12 h-12 mx-auto rounded-full bg-emerald-50 flex items-center justify-center text-fuhe-green text-xl mb-3">🔒</div>
+        <h2 class="font-serif-tc text-xl font-bold text-fuhe-navy mb-2">系統管理介面</h2>
+        <p class="text-sm text-gray-500 mb-5">請輸入管理密碼以進入設定</p>
+        <form id="adminLoginForm" class="space-y-3">
+          <input id="adminPasswordInput" type="password" placeholder="輸入管理密碼" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-700" required />
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-fuhe-green text-white font-semibold hover:opacity-95 transition">解鎖進入</button>
+        </form>
+        <p id="adminLoginError" class="text-xs text-red-600 mt-2 hidden">密碼錯誤，請重新輸入。</p>
+      </div>
+
+      <div id="adminContent" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif-tc text-xl font-bold text-fuhe-navy">系統管理控制台</h2>
+          <button onclick="lockAdmin()" class="px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-100">鎖定管理介面</button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+          <h3 class="font-bold text-gray-800 mb-3">① 更換典禮名稱</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="ceremonyTitleInput" type="text" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+            <button onclick="saveCeremonyTitle()" class="px-4 py-2 rounded-lg bg-fuhe-navy text-white text-sm font-semibold hover:opacity-95">儲存名稱</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+          <h3 class="font-bold text-gray-800 mb-3">② 手動增加來賓名單</h3>
+          <form id="addGuestForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">姓名 *</label>
+              <input id="addName" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" placeholder="例如：王大明" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">職稱 *</label>
+              <input id="addTitle" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" placeholder="例如：教育局長" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">類別</label>
+              <input id="addCategory" list="categoryOptions" value="長官" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+              <datalist id="categoryOptions"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">是否呈現</label>
+              <select id="addVisible" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white">
+                <option value="true">是（顯示於報到頁）</option>
+                <option value="false">否（隱藏）</option>
+              </select>
+            </div>
+            <button type="submit" class="py-2 px-4 rounded-lg bg-fuhe-green text-white text-sm font-semibold hover:opacity-95">新增貴賓</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 overflow-hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-gray-800">③ 維護既有名單（含隱藏名單）</h3>
+            <span id="adminTotalCount" class="text-xs text-gray-500">共 0 位</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-stone-100 text-gray-700 border-b border-gray-200">
+                  <th class="px-3 py-2.5">姓名</th>
+                  <th class="px-3 py-2.5">職稱</th>
+                  <th class="px-3 py-2.5">類別</th>
+                  <th class="px-3 py-2.5">是否呈現</th>
+                  <th class="px-3 py-2.5">狀態</th>
+                  <th class="px-3 py-2.5">簽到時間</th>
+                  <th class="px-3 py-2.5 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-red-50 rounded-2xl border border-red-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-red-800">④ 清除簽到狀況與時間</h3>
+            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖」全部清空，保留名單。</p>
+          </div>
+          <button onclick="clearAllCheckIns()" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition whitespace-nowrap">
+            一鍵清除所有簽到紀錄
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 手寫簽名視窗 -->
+  <div id="signModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border-2 gold-border">
+      <div class="bg-fuhe-green text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <div id="signGuestTitle" class="text-xs text-emerald-100"></div>
+          <h3 id="signGuestName" class="font-serif-tc text-xl font-bold"></h3>
+        </div>
+        <button onclick="closeSignModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-gray-600">請使用手指或觸控筆於下方白色區域簽名：</p>
+        <div class="border-2 border-dashed border-gray-300 rounded-xl bg-white overflow-hidden">
+          <canvas id="sigCanvas" class="w-full h-56 block bg-white"></canvas>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="clearCanvas()" class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-100">
+            清除重簽
+          </button>
+          <button id="submitSignBtn" onclick="submitSignature()" class="flex-1 py-2.5 rounded-lg bg-fuhe-green text-white text-sm font-bold hover:opacity-95 shadow-sm">
+            確認完成簽到
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 編輯貴賓視窗 -->
+  <div id="editModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+      <h3 class="font-serif-tc text-lg font-bold text-fuhe-navy">編輯貴賓資料</h3>
+      <form id="editGuestForm" class="space-y-3">
+        <input id="editId" type="hidden" />
+        <div>
+          <label class="block text-xs text-gray-600 mb-1">姓名</label>
+          <input id="editName" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-600 mb-1">職稱</label>
+          <input id="editTitle" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-600 mb-1">類別</label>
+          <input id="editCategory" list="categoryOptions" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-600 mb-1">是否呈現</label>
+          <select id="editVisible" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white">
+            <option value="true">是（顯示於報到頁）</option>
+            <option value="false">否（隱藏）</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-fuhe-green text-white text-sm font-semibold">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-fuhe-navy text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium z-50 hidden"></div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwSmZrO7BfjTBUnow7CmDupo-TtVkND_QCWFy0iuvn6N39_U-7pjLzqiwm5XkB6xEE4tw/exec';
+    const ADMIN_PASSWORD = '2928';
+    const CATEGORY_ORDER = ['長官', '民意代表', '家長會', '基金會', '學校代表'];
+    const DEFAULT_TITLE = '新北市立福和國中 典禮電子簽到系統';
+
+    const FALLBACK_GUESTS = [
+      { id: 2, name: '林德福', title: '立法委員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 3, name: '陳鴻源', title: '新北市議會副議長', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 4, name: '陳以樂', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 5, name: '羅文崇', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 6, name: '温倩茹', title: '福和國中家長會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 7, name: '梅可欣', title: '福和國中升輔會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 8, name: '鄭和生', title: '福和教育基金會董事長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 9, name: '柯皓瀚', title: '福和教育基金會副董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 10, name: '蔡定達', title: '福和教育基金會榮譽董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 11, name: '沈美華', title: '永平高中校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 12, name: '林埔生', title: '智光商工校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 13, name: '湯昶洪', title: '育才國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 14, name: '曾秀珠', title: '秀朗國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 15, name: '紀淑娟', title: '新北市教育局長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '' },
+      { id: 16, name: '劉雅琪', title: '新北市教育局中教科長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '' }
+    ];
+
+    let guests = [];
+    let activeMainTab = 'checkin';
+    let activeCategory = '全部貴賓';
+    let currentSigningGuest = null;
+    let pollTimer = null;
+    let isDrawing = false;
+    let hasDrawn = false;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedTitle = localStorage.getItem('fuhe_ceremony_title') || DEFAULT_TITLE;
+      document.getElementById('headerCeremonyTitle').textContent = savedTitle;
+      document.getElementById('ceremonyTitleInput').value = savedTitle;
+      setupTabs();
+      setupSignaturePad();
+      setupForms();
+      document.getElementById('searchInput').addEventListener('input', renderCheckInView);
+      loadGuests(false);
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncText');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'online' ? 'bg-emerald-500' :
+        mode === 'loading' ? 'bg-amber-400 animate-pulse' : 'bg-gray-400'
+      );
+    }
+
+    async function loadGuests(manual = false) {
+      setSyncStatus('loading', '同步中...');
+      try {
+        const res = await fetch(`${GAS_API_URL}?t=${Date.now()}`);
+        const data = await res.json();
+        if (data.status === 'success' && Array.isArray(data.guests)) {
+          guests = data.guests;
+          setSyncStatus('online', '已連線雲端試算表');
+          if (manual) showToast('已同步最新貴賓資料');
+        } else {
+          throw new Error(data.message || '格式錯誤');
+        }
+      } catch (err) {
+        if (guests.length === 0) guests = JSON.parse(JSON.stringify(FALLBACK_GUESTS));
+        setSyncStatus('offline', '離線展示模式');
+        if (manual) showToast('目前無法連線雲端，顯示本地資料');
+      }
+      renderAll();
+    }
+
+    async function postToSheet(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
