@@ -32,7 +32,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 純白底頁首（直接顯示福和logo.png） -->
+  <!-- 純白底頁首 -->
   <header class="bg-white border-b-2 gold-border shadow-sm sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -215,7 +215,7 @@
         <div class="bg-red-50 rounded-2xl border border-red-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-red-800">④ 清除簽到狀況與時間</h3>
-            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖」全部清空，保留名單。</p>
+            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖、代理者資料」全部清空，保留名單。</p>
           </div>
           <button onclick="clearAllCheckIns()" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition whitespace-nowrap">
             一鍵清除所有簽到紀錄
@@ -225,7 +225,7 @@
     </section>
   </main>
 
-  <!-- 手寫簽名視窗 -->
+  <!-- 手寫簽名視窗（含代理出席） -->
   <div id="signModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border-2 gold-border">
       <div class="bg-fuhe-green text-white px-5 py-3.5 flex items-center justify-between">
@@ -236,7 +236,24 @@
         <button onclick="closeSignModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <div class="p-5 space-y-4">
-        <p class="text-sm text-gray-600">請使用手指或觸控筆於下方白色區域簽名：</p>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-sm text-gray-600">請使用手指或觸控筆於下方簽名：</p>
+          <button type="button" id="toggleProxyBtn" onclick="toggleProxyFields()" class="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-800 bg-amber-50 hover:bg-amber-100 text-xs font-bold transition whitespace-nowrap">
+            + 代理出席
+          </button>
+        </div>
+
+        <div id="proxyFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+          <div>
+            <label class="block text-xs font-semibold text-amber-900 mb-1">代理者姓名 *</label>
+            <input id="proxyNameInput" type="text" placeholder="請輸入代理者姓名" class="w-full px-3 py-2 rounded-lg border border-amber-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-amber-900 mb-1">代理者職稱 *</label>
+            <input id="proxyTitleInput" type="text" placeholder="請輸入代理者職稱" class="w-full px-3 py-2 rounded-lg border border-amber-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
         <div class="border-2 border-dashed border-gray-300 rounded-xl bg-white overflow-hidden">
           <canvas id="sigCanvas" class="w-full h-56 block bg-white"></canvas>
         </div>
@@ -294,27 +311,28 @@
     const DEFAULT_TITLE = '新北市立福和國中 典禮電子簽到系統';
 
     const FALLBACK_GUESTS = [
-      { id: 2, name: '林德福', title: '立法委員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 3, name: '陳鴻源', title: '新北市議會副議長', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 4, name: '陳以樂', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 5, name: '羅文崇', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 6, name: '温倩茹', title: '福和國中家長會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 7, name: '梅可欣', title: '福和國中升輔會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 8, name: '鄭和生', title: '福和教育基金會董事長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 9, name: '柯皓瀚', title: '福和教育基金會副董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 10, name: '蔡定達', title: '福和教育基金會榮譽董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 11, name: '沈美華', title: '永平高中校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 12, name: '林埔生', title: '智光商工校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 13, name: '湯昶洪', title: '育才國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 14, name: '曾秀珠', title: '秀朗國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 15, name: '紀淑娟', title: '新北市教育局長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '' },
-      { id: 16, name: '劉雅琪', title: '新北市教育局中教科長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '' }
+      { id: 2, name: '林德福', title: '立法委員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 3, name: '陳鴻源', title: '新北市議會副議長', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 4, name: '陳以樂', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 5, name: '羅文崇', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 6, name: '温倩茹', title: '福和國中家長會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 7, name: '梅可欣', title: '福和國中升輔會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 8, name: '鄭和生', title: '福和教育基金會董事長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 9, name: '柯皓瀚', title: '福和教育基金會副董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 10, name: '蔡定達', title: '福和教育基金會榮譽董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 11, name: '沈美華', title: '永平高中校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 12, name: '林埔生', title: '智光商工校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 13, name: '湯昶洪', title: '育才國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 14, name: '曾秀珠', title: '秀朗國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 15, name: '紀淑娟', title: '新北市教育局長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
+      { id: 16, name: '劉雅琪', title: '新北市教育局中教科長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' }
     ];
 
     let guests = [];
     let activeMainTab = 'checkin';
     let activeCategory = '全部貴賓';
     let currentSigningGuest = null;
+    let isProxyMode = false;
     let pollTimer = null;
     let isDrawing = false;
     let hasDrawn = false;
@@ -346,6 +364,12 @@
         mode === 'online' ? 'bg-emerald-500' :
         mode === 'loading' ? 'bg-amber-400 animate-pulse' : 'bg-gray-400'
       );
+    }
+
+    function formatTimeOnly(dateTimeStr) {
+      if (!dateTimeStr) return '已報到';
+      const match = String(dateTimeStr).match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+      return match ? match[1] : String(dateTimeStr);
     }
 
     async function loadGuests(manual = false) {
@@ -475,7 +499,10 @@
             }
           </div>
           ${g.checkedIn && g.checkInTime
-            ? `<div class="text-xs text-emerald-700 pt-2 border-t border-emerald-100 w-full">報到時間：${g.checkInTime}</div>`
+            ? `<div class="text-xs text-emerald-700 pt-2 border-t border-emerald-100 w-full">
+                報到時間：${formatTimeOnly(g.checkInTime)}
+                ${g.proxyName ? `<span class="ml-2 text-amber-700 font-semibold">（代理：${g.proxyName} ${g.proxyTitle || ''}）</span>` : ''}
+               </div>`
             : `<div class="text-xs text-gray-400 pt-2 border-t border-gray-100 w-full">點擊卡片開啟手寫簽名板</div>`
           }
         </button>
@@ -507,13 +534,17 @@
       } else {
         stageGrid.innerHTML = sortedChecked.map(g => `
           <div class="bg-white rounded-2xl p-4 border-2 border-emerald-500/70 shadow-sm flex flex-col gap-2">
-            <div class="flex items-start justify-between">
+            <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-medium">${g.category}</span>
                 <div class="font-serif-tc text-xl font-bold text-gray-900 mt-1">${g.name}</div>
                 <div class="text-xs text-gray-600">${g.title}</div>
+                ${g.proxyName ? `
+                  <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                    代理出席：${g.proxyName}${g.proxyTitle ? `（${g.proxyTitle}）` : ''}
+                  </div>` : ''}
               </div>
-              <div class="text-[11px] text-emerald-700 font-medium">${(g.checkInTime || '').slice(11, 19) || '已報到'}</div>
+              <div class="text-xs text-emerald-700 font-semibold whitespace-nowrap">${formatTimeOnly(g.checkInTime)}</div>
             </div>
             ${g.signature
               ? `<div class="mt-1 bg-stone-50 border border-stone-200 rounded-lg p-1.5 flex items-center justify-center h-20">
@@ -563,12 +594,33 @@
       canvas.addEventListener('touchend', end);
     }
 
+    function toggleProxyFields(forceState) {
+      isProxyMode = typeof forceState === 'boolean' ? forceState : !isProxyMode;
+      const fields = document.getElementById('proxyFields');
+      const btn = document.getElementById('toggleProxyBtn');
+      if (isProxyMode) {
+        fields.classList.remove('hidden');
+        btn.textContent = '取消代理出席';
+        btn.className = 'px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 bg-gray-100 hover:bg-gray-200 text-xs font-bold transition whitespace-nowrap';
+      } else {
+        fields.classList.add('hidden');
+        btn.textContent = '+ 代理出席';
+        btn.className = 'px-3 py-1.5 rounded-lg border border-amber-500 text-amber-800 bg-amber-50 hover:bg-amber-100 text-xs font-bold transition whitespace-nowrap';
+        document.getElementById('proxyNameInput').value = '';
+        document.getElementById('proxyTitleInput').value = '';
+      }
+    }
+
     function openSignModal(id) {
       const guest = guests.find(g => g.id === id);
       if (!guest) return;
       currentSigningGuest = guest;
       document.getElementById('signGuestName').textContent = guest.name;
       document.getElementById('signGuestTitle').textContent = `${guest.category}｜${guest.title}`;
+      toggleProxyFields(Boolean(guest.proxyName));
+      document.getElementById('proxyNameInput').value = guest.proxyName || '';
+      document.getElementById('proxyTitleInput').value = guest.proxyTitle || '';
+
       const modal = document.getElementById('signModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -606,7 +658,18 @@
 
     async function submitSignature() {
       if (!currentSigningGuest) return;
+      let proxyName = '';
+      let proxyTitle = '';
+      if (isProxyMode) {
+        proxyName = document.getElementById('proxyNameInput').value.trim();
+        proxyTitle = document.getElementById('proxyTitleInput').value.trim();
+        if (!proxyName || !proxyTitle) {
+          alert('請完整填寫「代理者姓名」與「代理者職稱」');
+          return;
+        }
+      }
       if (!hasDrawn) { alert('請先於空白處手寫簽名'); return; }
+
       const btn = document.getElementById('submitSignBtn');
       btn.disabled = true;
       btn.textContent = '傳送中...';
@@ -614,12 +677,20 @@
       const targetId = currentSigningGuest.id;
       const targetName = currentSigningGuest.name;
       try {
-        const res = await postToSheet({ action: 'checkIn', id: targetId, signature: sigData });
+        const res = await postToSheet({
+          action: 'checkIn',
+          id: targetId,
+          signature: sigData,
+          proxyName: proxyName,
+          proxyTitle: proxyTitle
+        });
         if (res.status === 'success') {
           currentSigningGuest.checkedIn = true;
           currentSigningGuest.checkInTime = res.checkInTime || new Date().toLocaleString('zh-TW', { hour12: false });
           currentSigningGuest.signature = sigData;
-          showToast(`歡迎 ${targetName} 蒞臨！已完成簽到。`);
+          currentSigningGuest.proxyName = proxyName;
+          currentSigningGuest.proxyTitle = proxyTitle;
+          showToast(proxyName ? `已完成簽到（代理：${proxyName}）` : `歡迎 ${targetName} 蒞臨！已完成簽到。`);
           closeSignModal();
           renderAll();
         } else {
@@ -697,7 +768,10 @@
       document.getElementById('adminTotalCount').textContent = `共 ${guests.length} 位`;
       document.getElementById('adminTableBody').innerHTML = guests.map(g => `
         <tr class="hover:bg-stone-50">
-          <td class="px-3 py-2.5 font-semibold text-gray-900 whitespace-nowrap">${g.name}</td>
+          <td class="px-3 py-2.5 font-semibold text-gray-900 whitespace-nowrap">
+            ${g.name}
+            ${g.proxyName ? `<div class="text-xs text-amber-700 font-normal">代理：${g.proxyName}${g.proxyTitle ? `（${g.proxyTitle}）` : ''}</div>` : ''}
+          </td>
           <td class="px-3 py-2.5 text-gray-600">${g.title}</td>
           <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-stone-100 text-xs">${g.category}</span></td>
           <td class="px-3 py-2.5">${g.visible ? '<span class="text-emerald-700 font-medium">是</span>' : '<span class="text-gray-400">否</span>'}</td>
@@ -730,7 +804,7 @@
     }
 
     async function resetGuest(id, name) {
-      if (!confirm(`確定要重設「${name}」的簽到紀錄嗎？`)) return;
+      if (!confirm(`確定要重設「${name}」的簽到紀錄與代理者資料嗎？`)) return;
       try {
         const res = await postToSheet({ action: 'resetGuest', id });
         if (res.status === 'success') { showToast(`已重設 ${name}`); await loadGuests(false); }
@@ -746,10 +820,10 @@
     }
 
     async function clearAllCheckIns() {
-      if (!confirm('確定要清除「所有貴賓」的簽到狀況、時間與簽名圖嗎？')) return;
+      if (!confirm('確定要清除「所有貴賓」的簽到狀況、時間、簽名圖與代理者資料嗎？')) return;
       try {
         const res = await postToSheet({ action: 'clearAllCheckIns' });
-        if (res.status === 'success') { showToast('已清除所有簽到紀錄'); await loadGuests(false); }
+        if (res.status === 'success') { showToast('已清除所有簽到與代理者紀錄'); await loadGuests(false); }
       } catch (err) { alert('清除失敗：' + err.message); }
     }
   </script>
