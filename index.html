@@ -32,7 +32,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 純白底頁首（直接顯示您上傳的 福和logo.png） -->
+  <!-- 純白底頁首（直接顯示福和logo.png） -->
   <header class="bg-white border-b-2 gold-border shadow-sm sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -376,3 +376,382 @@
       });
       return await res.json();
     }
+
+    function setupTabs() {
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeMainTab = btn.dataset.tab;
+          document.querySelectorAll('.main-tab-btn').forEach(b => {
+            b.className = b === btn
+              ? 'main-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-fuhe-green text-white shadow-sm'
+              : 'main-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-gray-700 hover:bg-gray-100';
+          });
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`tab-${activeMainTab}`).classList.remove('hidden');
+
+          if (activeMainTab === 'stage') {
+            loadGuests(false);
+            startStagePolling();
+          } else {
+            stopStagePolling();
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function startStagePolling() {
+      stopStagePolling();
+      pollTimer = setInterval(() => {
+        if (activeMainTab === 'stage' && document.getElementById('autoRefreshToggle').checked) {
+          loadGuests(false);
+        }
+      }, 4000);
+    }
+
+    function stopStagePolling() {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    function getSortedCategories(list) {
+      const unique = [...new Set(list.map(g => g.category).filter(Boolean))];
+      unique.sort((a, b) => {
+        const ia = CATEGORY_ORDER.indexOf(a);
+        const ib = CATEGORY_ORDER.indexOf(b);
+        if (ia === -1 && ib === -1) return a.localeCompare(b, 'zh-Hant');
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
+      return unique;
+    }
+
+    function renderAll() {
+      const cats = getSortedCategories(guests);
+      document.getElementById('categoryOptions').innerHTML = cats.map(c => `<option value="${c}">`).join('');
+      renderCheckInView();
+      renderStageView();
+      renderAdminView();
+    }
+
+    function renderCheckInView() {
+      const visibleGuests = guests.filter(g => g.visible);
+      const cats = ['全部貴賓', ...getSortedCategories(visibleGuests)];
+      if (!cats.includes(activeCategory)) activeCategory = '全部貴賓';
+
+      document.getElementById('categoryTabs').innerHTML = cats.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="selectCategory('${cat}')" class="px-4 py-1.5 rounded-full text-sm font-semibold border transition ${
+          active ? 'bg-fuhe-navy text-white border-fuhe-navy shadow-sm' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+        }">${cat}</button>`;
+      }).join('');
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = visibleGuests.filter(g => {
+        const matchCat = activeCategory === '全部貴賓' || g.category === activeCategory;
+        const matchQ = !q || g.name.toLowerCase().includes(q) || g.title.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById('guestGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500">目前沒有符合條件的貴賓名單</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(g => `
+        <button onclick="openSignModal(${g.id})" class="text-left bg-white rounded-2xl p-5 border-2 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-3 ${
+          g.checkedIn ? 'border-emerald-500 bg-emerald-50/40' : 'border-amber-200/80 hover:border-amber-400'
+        }">
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div>
+              <span class="inline-block text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-medium mb-1.5">${g.category || '未分類'}</span>
+              <h3 class="font-serif-tc text-2xl font-bold text-gray-900">${g.name}</h3>
+              <p class="text-sm text-gray-600 mt-0.5">${g.title}</p>
+            </div>
+            ${g.checkedIn
+              ? `<span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-fuhe-green text-white">✓ 已簽到</span>`
+              : `<span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">點此簽名</span>`
+            }
+          </div>
+          ${g.checkedIn && g.checkInTime
+            ? `<div class="text-xs text-emerald-700 pt-2 border-t border-emerald-100 w-full">報到時間：${g.checkInTime}</div>`
+            : `<div class="text-xs text-gray-400 pt-2 border-t border-gray-100 w-full">點擊卡片開啟手寫簽名板</div>`
+          }
+        </button>
+      `).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCheckInView();
+    }
+
+    function renderStageView() {
+      const visibleGuests = guests.filter(g => g.visible);
+      const checked = visibleGuests.filter(g => g.checkedIn);
+      const pending = visibleGuests.filter(g => !g.checkedIn);
+      const total = visibleGuests.length;
+      const rate = total > 0 ? Math.round((checked.length / total) * 100) : 0;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statChecked').textContent = checked.length;
+      document.getElementById('statPending').textContent = pending.length;
+      document.getElementById('statRate').textContent = `${rate}%`;
+      document.getElementById('progressBar').style.width = `${rate}%`;
+
+      const sortedChecked = [...checked].sort((a, b) => (b.checkInTime || '').localeCompare(a.checkInTime || ''));
+      const stageGrid = document.getElementById('stageCheckedGrid');
+      if (sortedChecked.length === 0) {
+        stageGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-8 text-center text-gray-400 border border-dashed border-gray-300">尚無貴賓完成簽到</div>`;
+      } else {
+        stageGrid.innerHTML = sortedChecked.map(g => `
+          <div class="bg-white rounded-2xl p-4 border-2 border-emerald-500/70 shadow-sm flex flex-col gap-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-medium">${g.category}</span>
+                <div class="font-serif-tc text-xl font-bold text-gray-900 mt-1">${g.name}</div>
+                <div class="text-xs text-gray-600">${g.title}</div>
+              </div>
+              <div class="text-[11px] text-emerald-700 font-medium">${(g.checkInTime || '').slice(11, 19) || '已報到'}</div>
+            </div>
+            ${g.signature
+              ? `<div class="mt-1 bg-stone-50 border border-stone-200 rounded-lg p-1.5 flex items-center justify-center h-20">
+                  <img src="${g.signature}" alt="${g.name}簽名" class="max-h-full max-w-full object-contain" />
+                </div>`
+              : ''
+            }
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('stagePendingList').innerHTML = pending.length === 0
+        ? `<span class="text-sm text-emerald-700 font-medium">所有應到貴賓皆已報到完畢！</span>`
+        : pending.map(g => `<span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-medium">${g.name}（${g.title}）</span>`).join('');
+    }
+
+    function setupSignaturePad() {
+      const canvas = document.getElementById('sigCanvas');
+      const ctx = canvas.getContext('2d');
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+      function start(e) { e.preventDefault(); isDrawing = true; hasDrawn = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+      function move(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+      function end() { isDrawing = false; }
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function openSignModal(id) {
+      const guest = guests.find(g => g.id === id);
+      if (!guest) return;
+      currentSigningGuest = guest;
+      document.getElementById('signGuestName').textContent = guest.name;
+      document.getElementById('signGuestTitle').textContent = `${guest.category}｜${guest.title}`;
+      const modal = document.getElementById('signModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const canvas = document.getElementById('sigCanvas');
+      canvas.width = canvas.offsetWidth * 2;
+      canvas.height = canvas.offsetHeight * 2;
+      clearCanvas();
+    }
+
+    function closeSignModal() {
+      document.getElementById('signModal').classList.add('hidden');
+      document.getElementById('signModal').classList.remove('flex');
+      currentSigningGuest = null;
+    }
+
+    function clearCanvas() {
+      const canvas = document.getElementById('sigCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      hasDrawn = false;
+    }
+
+    function getCompressedSignature() {
+      const src = document.getElementById('sigCanvas');
+      const off = document.createElement('canvas');
+      off.width = 360;
+      off.height = 140;
+      const octx = off.getContext('2d');
+      octx.fillStyle = '#FFFFFF';
+      octx.fillRect(0, 0, off.width, off.height);
+      octx.drawImage(src, 0, 0, off.width, off.height);
+      return off.toDataURL('image/jpeg', 0.6);
+    }
+
+    async function submitSignature() {
+      if (!currentSigningGuest) return;
+      if (!hasDrawn) { alert('請先於空白處手寫簽名'); return; }
+      const btn = document.getElementById('submitSignBtn');
+      btn.disabled = true;
+      btn.textContent = '傳送中...';
+      const sigData = getCompressedSignature();
+      const targetId = currentSigningGuest.id;
+      const targetName = currentSigningGuest.name;
+      try {
+        const res = await postToSheet({ action: 'checkIn', id: targetId, signature: sigData });
+        if (res.status === 'success') {
+          currentSigningGuest.checkedIn = true;
+          currentSigningGuest.checkInTime = res.checkInTime || new Date().toLocaleString('zh-TW', { hour12: false });
+          currentSigningGuest.signature = sigData;
+          showToast(`歡迎 ${targetName} 蒞臨！已完成簽到。`);
+          closeSignModal();
+          renderAll();
+        } else {
+          throw new Error(res.message);
+        }
+      } catch (err) {
+        alert('簽到回傳失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '確認完成簽到';
+      }
+    }
+
+    function setupForms() {
+      document.getElementById('adminLoginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (document.getElementById('adminPasswordInput').value === ADMIN_PASSWORD) {
+          document.getElementById('adminLockScreen').classList.add('hidden');
+          document.getElementById('adminContent').classList.remove('hidden');
+          document.getElementById('adminLoginError').classList.add('hidden');
+          document.getElementById('adminPasswordInput').value = '';
+          renderAdminView();
+        } else {
+          document.getElementById('adminLoginError').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('addGuestForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const name = document.getElementById('addName').value.trim();
+        const title = document.getElementById('addTitle').value.trim();
+        const category = document.getElementById('addCategory').value.trim() || '長官';
+        const visible = document.getElementById('addVisible').value === 'true';
+        try {
+          const res = await postToSheet({ action: 'addGuest', name, title, category, visible });
+          if (res.status === 'success') {
+            document.getElementById('addGuestForm').reset();
+            showToast(`已新增貴賓：${name}`);
+            await loadGuests(false);
+          } else { throw new Error(res.message); }
+        } catch (err) { alert('新增失敗：' + err.message); }
+      });
+
+      document.getElementById('editGuestForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = Number(document.getElementById('editId').value);
+        const name = document.getElementById('editName').value.trim();
+        const title = document.getElementById('editTitle').value.trim();
+        const category = document.getElementById('editCategory').value.trim();
+        const visible = document.getElementById('editVisible').value === 'true';
+        try {
+          const res = await postToSheet({ action: 'updateGuest', id, name, title, category, visible });
+          if (res.status === 'success') {
+            closeEditModal();
+            showToast(`已更新 ${name} 的資料`);
+            await loadGuests(false);
+          } else { throw new Error(res.message); }
+        } catch (err) { alert('更新失敗：' + err.message); }
+      });
+    }
+
+    function lockAdmin() {
+      document.getElementById('adminContent').classList.add('hidden');
+      document.getElementById('adminLockScreen').classList.remove('hidden');
+    }
+
+    function saveCeremonyTitle() {
+      const val = document.getElementById('ceremonyTitleInput').value.trim() || DEFAULT_TITLE;
+      localStorage.setItem('fuhe_ceremony_title', val);
+      document.getElementById('headerCeremonyTitle').textContent = val;
+      showToast('典禮名稱已更新');
+    }
+
+    function renderAdminView() {
+      document.getElementById('adminTotalCount').textContent = `共 ${guests.length} 位`;
+      document.getElementById('adminTableBody').innerHTML = guests.map(g => `
+        <tr class="hover:bg-stone-50">
+          <td class="px-3 py-2.5 font-semibold text-gray-900 whitespace-nowrap">${g.name}</td>
+          <td class="px-3 py-2.5 text-gray-600">${g.title}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-stone-100 text-xs">${g.category}</span></td>
+          <td class="px-3 py-2.5">${g.visible ? '<span class="text-emerald-700 font-medium">是</span>' : '<span class="text-gray-400">否</span>'}</td>
+          <td class="px-3 py-2.5">${g.checkedIn ? '<span class="text-emerald-700 font-bold">已簽到</span>' : '<span class="text-amber-700">未簽到</span>'}</td>
+          <td class="px-3 py-2.5 text-xs text-gray-500 whitespace-nowrap">${g.checkInTime || '-'}</td>
+          <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+            <button onclick="openEditModal(${g.id})" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 text-xs hover:bg-indigo-100">編輯</button>
+            <button onclick="resetGuest(${g.id}, '${g.name}')" class="px-2 py-1 rounded bg-amber-50 text-amber-700 text-xs hover:bg-amber-100">重設</button>
+            <button onclick="deleteGuest(${g.id}, '${g.name}')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-xs hover:bg-red-100">刪除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openEditModal(id) {
+      const g = guests.find(x => x.id === id);
+      if (!g) return;
+      document.getElementById('editId').value = g.id;
+      document.getElementById('editName').value = g.name;
+      document.getElementById('editTitle').value = g.title;
+      document.getElementById('editCategory').value = g.category;
+      document.getElementById('editVisible').value = g.visible ? 'true' : 'false';
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModal').classList.add('flex');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+      document.getElementById('editModal').classList.remove('flex');
+    }
+
+    async function resetGuest(id, name) {
+      if (!confirm(`確定要重設「${name}」的簽到紀錄嗎？`)) return;
+      try {
+        const res = await postToSheet({ action: 'resetGuest', id });
+        if (res.status === 'success') { showToast(`已重設 ${name}`); await loadGuests(false); }
+      } catch (err) { alert('重設失敗：' + err.message); }
+    }
+
+    async function deleteGuest(id, name) {
+      if (!confirm(`確定要從試算表刪除「${name}」嗎？此動作無法復原。`)) return;
+      try {
+        const res = await postToSheet({ action: 'deleteGuest', id });
+        if (res.status === 'success') { showToast(`已刪除 ${name}`); await loadGuests(false); }
+      } catch (err) { alert('刪除失敗：' + err.message); }
+    }
+
+    async function clearAllCheckIns() {
+      if (!confirm('確定要清除「所有貴賓」的簽到狀況、時間與簽名圖嗎？')) return;
+      try {
+        const res = await postToSheet({ action: 'clearAllCheckIns' });
+        if (res.status === 'success') { showToast('已清除所有簽到紀錄'); await loadGuests(false); }
+      } catch (err) { alert('清除失敗：' + err.message); }
+    }
+  </script>
+</body>
+</html>
