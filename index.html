@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>福和國中典禮電子簽到系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            fuhe: {
+              green: '#1B5E20',
+              greenLight: '#2E7D32',
+              navy: '#1A237E',
+              gold: '#C5A059',
+              goldLight: '#DFC080',
+              ivory: '#FAF9F6',
+              paper: '#F4F1EA'
+            }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #1F2937;
+      font-family: 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-ceremony {
+      font-family: 'Noto Serif TC', serif;
+    }
+    .gold-border-bottom {
+      border-bottom: 3px solid #C5A059;
+    }
+    .signature-pad-container {
+      touch-action: none;
+      background-image: linear-gradient(#f3f4f6 1px, transparent 1px),
+                        linear-gradient(90deg, #f3f4f6 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(27, 94, 32, 0.12), 0 8px 10px -6px rgba(197, 160, 89, 0.15);
+    }
+    .tab-btn-active {
+      background-color: #1B5E20;
+      color: #FFFFFF;
+      border-color: #1B5E20;
+      box-shadow: 0 4px 12px rgba(27, 94, 32, 0.25);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 純白底頁首（校徽自然融入） -->
+  <header class="bg-white gold-border-bottom shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- 校徽與典禮名稱 -->
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div class="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-white flex items-center justify-center">
+            <!-- 福和國中 SVG 校徽 -->
+            <svg viewBox="0 0 120 120" class="w-full h-full" aria-label="福和國中校徽">
+              <circle cx="60" cy="48" r="36" fill="none" stroke="#1B8A2F" stroke-width="4.5" />
+              <!-- 底部三條水紋/地面線 -->
+              <line x1="27" y1="67" x2="93" y2="67" stroke="#1B8A2F" stroke-width="3.2" stroke-linecap="round" />
+              <line x1="33" y1="73" x2="87" y2="73" stroke="#1B8A2F" stroke-width="2.8" stroke-linecap="round" />
+              <line x1="42" y1="79" x2="78" y2="79" stroke="#1B8A2F" stroke-
