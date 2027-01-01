@@ -98,7 +98,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
           <div>
             <h2 class="font-serif-tc text-xl font-bold text-fuhe-navy">典禮台貴賓蒞臨看板</h2>
-            <p class="text-xs text-gray-500 mt-0.5">即時同步接待處手寫簽到資訊（每 4 秒自動更新）</p>
+            <p class="text-xs text-gray-500 mt-0.5">點擊貴賓卡片可標記／取消「已介紹」（每 4 秒自動更新）</p>
           </div>
           <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700 select-none">
             <input id="autoRefreshToggle" type="checkbox" checked class="w-4 h-4 accent-emerald-700" />
@@ -131,6 +131,7 @@
       </div>
 
       <div>
+        <!-- 三種檢視與排序模式：依報到時間序 / 依類別 / 未紹介 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <h3 class="font-serif-tc text-lg font-bold text-fuhe-green">已蒞臨貴賓</h3>
           <div class="inline-flex rounded-lg border border-gray-300 bg-white p-0.5 self-start sm:self-auto">
@@ -139,6 +140,9 @@
             </button>
             <button type="button" id="sortCategoryBtn" onclick="setStageSort('category')" class="px-3 py-1 rounded-md text-xs font-semibold transition text-gray-700 hover:bg-gray-100">
               依類別
+            </button>
+            <button type="button" id="sortUnintroducedBtn" onclick="setStageSort('unintroduced')" class="px-3 py-1 rounded-md text-xs font-semibold transition text-gray-700 hover:bg-gray-100">
+              未紹介
             </button>
           </div>
         </div>
@@ -231,7 +235,7 @@
         <div class="bg-red-50 rounded-2xl border border-red-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-red-800">④ 清除簽到狀況與時間</h3>
-            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖、代理者資料」全部清空，保留名單。</p>
+            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖、代理者資料、已介紹」全部清空，保留名單。</p>
           </div>
           <button onclick="clearAllCheckIns()" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition whitespace-nowrap">
             一鍵清除所有簽到紀錄
@@ -337,27 +341,27 @@
     const DEFAULT_TITLE = '新北市立福和國中 典禮電子簽到系統';
 
     const FALLBACK_GUESTS = [
-      { id: 2, name: '林德福', title: '立法委員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 3, name: '陳鴻源', title: '新北市議會副議長', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 4, name: '陳以樂', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 5, name: '羅文崇', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 6, name: '温倩茹', title: '福和國中家長會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 7, name: '梅可欣', title: '福和國中升輔會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 8, name: '鄭和生', title: '福和教育基金會董事長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 9, name: '柯皓瀚', title: '福和教育基金會副董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 10, name: '蔡定達', title: '福和教育基金會榮譽董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 11, name: '沈美華', title: '永平高中校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 12, name: '林埔生', title: '智光商工校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 13, name: '湯昶洪', title: '育才國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 14, name: '曾秀珠', title: '秀朗國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 15, name: '紀淑娟', title: '新北市教育局長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' },
-      { id: 16, name: '劉雅琪', title: '新北市教育局中教科長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '' }
+      { id: 2, name: '林德福', title: '立法委員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 3, name: '陳鴻源', title: '新北市議會副議長', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 4, name: '陳以樂', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 5, name: '羅文崇', title: '新北市議員', category: '民意代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 6, name: '温倩茹', title: '福和國中家長會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 7, name: '梅可欣', title: '福和國中升輔會長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 8, name: '鄭和生', title: '福和教育基金會董事長', category: '家長會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 9, name: '柯皓瀚', title: '福和教育基金會副董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 10, name: '蔡定達', title: '福和教育基金會榮譽董事長', category: '基金會', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 11, name: '沈美華', title: '永平高中校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 12, name: '林埔生', title: '智光商工校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 13, name: '湯昶洪', title: '育才國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 14, name: '曾秀珠', title: '秀朗國小校長', category: '學校代表', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 15, name: '紀淑娟', title: '新北市教育局長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false },
+      { id: 16, name: '劉雅琪', title: '新北市教育局中教科長', category: '長官', checkedIn: false, visible: true, checkInTime: '', signature: '', proxyName: '', proxyTitle: '', introduced: false }
     ];
 
     let guests = [];
     let activeMainTab = 'checkin';
     let activeCategory = '全部貴賓';
-    let stageSortMode = 'time';
+    let stageSortMode = 'time'; // 'time' | 'category' | 'unintroduced'
     let currentSigningGuest = null;
     let isProxyMode = false;
     let pollTimer = null;
@@ -500,16 +504,38 @@
 
     function setStageSort(mode) {
       stageSortMode = mode;
-      const timeBtn = document.getElementById('sortTimeBtn');
-      const catBtn = document.getElementById('sortCategoryBtn');
-      if (mode === 'time') {
-        timeBtn.className = 'px-3 py-1 rounded-md text-xs font-semibold transition bg-fuhe-navy text-white shadow-sm';
-        catBtn.className = 'px-3 py-1 rounded-md text-xs font-semibold transition text-gray-700 hover:bg-gray-100';
-      } else {
-        catBtn.className = 'px-3 py-1 rounded-md text-xs font-semibold transition bg-fuhe-navy text-white shadow-sm';
-        timeBtn.className = 'px-3 py-1 rounded-md text-xs font-semibold transition text-gray-700 hover:bg-gray-100';
-      }
+      const activeCls = 'px-3 py-1 rounded-md text-xs font-semibold transition bg-fuhe-navy text-white shadow-sm';
+      const inactiveCls = 'px-3 py-1 rounded-md text-xs font-semibold transition text-gray-700 hover:bg-gray-100';
+      document.getElementById('sortTimeBtn').className = mode === 'time' ? activeCls : inactiveCls;
+      document.getElementById('sortCategoryBtn').className = mode === 'category' ? activeCls : inactiveCls;
+      document.getElementById('sortUnintroducedBtn').className = mode === 'unintroduced' ? activeCls : inactiveCls;
       renderStageView();
+    }
+
+    // 典禮台看板：點擊貴賓卡片切換「已介紹」狀態
+    async function toggleIntroduced(id) {
+      const g = guests.find(x => x.id === id);
+      if (!g) return;
+      const nextState = !g.introduced;
+      g.introduced = nextState;
+      renderStageView();
+
+      try {
+        const res = await postToSheet({
+          action: 'toggleIntroduced',
+          id: id,
+          introduced: nextState
+        });
+        if (res.status === 'success') {
+          showToast(nextState ? `已標記「${g.name}」為已介紹` : `已取消「${g.name}」的已介紹標記`);
+        } else {
+          throw new Error(res.message);
+        }
+      } catch (err) {
+        g.introduced = !nextState;
+        renderStageView();
+        alert('更新「已介紹」狀態失敗：' + err.message);
+      }
     }
 
     function renderAll() {
@@ -589,8 +615,13 @@
       document.getElementById('statRate').textContent = `${rate}%`;
       document.getElementById('progressBar').style.width = `${rate}%`;
 
-      const sortedChecked = [...checked].sort((a, b) => {
-        if (stageSortMode === 'category') {
+      // 若選擇「未紹介」，只篩選出尚未介紹的貴賓，並依類別順序排序
+      let targetChecked = stageSortMode === 'unintroduced'
+        ? checked.filter(g => !g.introduced)
+        : checked;
+
+      const sortedChecked = [...targetChecked].sort((a, b) => {
+        if (stageSortMode === 'category' || stageSortMode === 'unintroduced') {
           const ia = CATEGORY_ORDER.indexOf(a.category);
           const ib = CATEGORY_ORDER.indexOf(b.category);
           const rankA = ia === -1 ? 999 : ia;
@@ -605,14 +636,21 @@
 
       const stageGrid = document.getElementById('stageCheckedGrid');
       if (sortedChecked.length === 0) {
-        stageGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-8 text-center text-gray-400 border border-dashed border-gray-300">尚無貴賓完成簽到</div>`;
+        stageGrid.innerHTML = stageSortMode === 'unintroduced' && checked.length > 0
+          ? `<div class="col-span-full bg-emerald-50 rounded-xl p-8 text-center text-emerald-800 font-medium border border-emerald-200">所有已報到貴賓皆已介紹完畢！</div>`
+          : `<div class="col-span-full bg-white rounded-xl p-8 text-center text-gray-400 border border-dashed border-gray-300">尚無貴賓完成簽到</div>`;
       } else {
         stageGrid.innerHTML = sortedChecked.map(g => `
-          <div class="bg-white rounded-2xl p-4 border-2 border-emerald-500/70 shadow-sm flex flex-col gap-2">
+          <div onclick="toggleIntroduced(${g.id})" class="cursor-pointer select-none rounded-2xl p-4 border-2 shadow-sm hover:shadow-md transition flex flex-col gap-2 ${
+            g.introduced ? 'bg-emerald-50/40 border-emerald-600' : 'bg-white border-emerald-500/70'
+          }">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-medium">${g.category}</span>
-                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-medium border border-emerald-100">${g.category}</span>
+                  ${g.introduced ? `<span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-fuhe-green text-white">已介紹</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
                   <span class="font-serif-tc text-xl font-bold text-gray-900">${g.name}</span>
                   ${g.proxyName ? `
                     <span class="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-900 font-serif-tc text-xl font-bold leading-snug">
@@ -852,7 +890,10 @@
           <td class="px-3 py-2.5 text-gray-600">${g.title}</td>
           <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-stone-100 text-xs">${g.category}</span></td>
           <td class="px-3 py-2.5">${g.visible ? '<span class="text-emerald-700 font-medium">是</span>' : '<span class="text-gray-400">否</span>'}</td>
-          <td class="px-3 py-2.5">${g.checkedIn ? '<span class="text-emerald-700 font-bold">已簽到</span>' : '<span class="text-amber-700">未簽到</span>'}</td>
+          <td class="px-3 py-2.5">
+            ${g.checkedIn ? '<span class="text-emerald-700 font-bold">已簽到</span>' : '<span class="text-amber-700">未簽到</span>'}
+            ${g.introduced ? '<div class="text-xs text-emerald-700 font-semibold">已介紹</div>' : ''}
+          </td>
           <td class="px-3 py-2.5 text-xs text-gray-500 whitespace-nowrap">${g.checkInTime || '-'}</td>
           <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
             <button onclick="openEditModal(${g.id})" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 text-xs hover:bg-indigo-100">編輯</button>
@@ -881,7 +922,7 @@
     }
 
     async function resetGuest(id, name) {
-      if (!confirm(`確定要重設「${name}」的簽到紀錄與代理者資料嗎？`)) return;
+      if (!confirm(`確定要重設「${name}」的簽到紀錄、代理者與已介紹資料嗎？`)) return;
       try {
         const res = await postToSheet({ action: 'resetGuest', id });
         if (res.status === 'success') { showToast(`已重設 ${name}`); await loadGuests(false); }
@@ -897,10 +938,10 @@
     }
 
     async function clearAllCheckIns() {
-      if (!confirm('確定要清除「所有貴賓」的簽到狀況、時間、簽名圖與代理者資料嗎？')) return;
+      if (!confirm('確定要清除「所有貴賓」的簽到狀況、時間、簽名圖、代理者與已介紹資料嗎？')) return;
       try {
         const res = await postToSheet({ action: 'clearAllCheckIns' });
-        if (res.status === 'success') { showToast('已清除所有簽到與代理者紀錄'); await loadGuests(false); }
+        if (res.status === 'success') { showToast('已清除所有簽到紀錄'); await loadGuests(false); }
       } catch (err) { alert('清除失敗：' + err.message); }
     }
   </script>
