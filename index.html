@@ -175,10 +175,10 @@
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
-          <h3 class="font-bold text-gray-800 mb-3">① 更換典禮名稱</h3>
+          <h3 class="font-bold text-gray-800 mb-3">① 更換典禮名稱（同步至所有設備）</h3>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="ceremonyTitleInput" type="text" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
-            <button onclick="saveCeremonyTitle()" class="px-4 py-2 rounded-lg bg-fuhe-navy text-white text-sm font-semibold hover:opacity-95">儲存名稱</button>
+            <button id="saveTitleBtn" onclick="saveCeremonyTitle()" class="px-4 py-2 rounded-lg bg-fuhe-navy text-white text-sm font-semibold hover:opacity-95">儲存名稱</button>
           </div>
         </div>
 
@@ -235,7 +235,7 @@
         <div class="bg-red-50 rounded-2xl border border-red-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-red-800">④ 清除簽到狀況與時間</h3>
-            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖、代理者資料、已介紹」全部清空，保留名單。</p>
+            <p class="text-xs text-red-700 mt-0.5">將所有貴賓的「簽到時間、是否簽到、簽名圖、代理者資料、已介紹」全部清空，保留名單與典禮名稱。</p>
           </div>
           <button onclick="clearAllCheckIns()" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition whitespace-nowrap">
             一鍵清除所有簽到紀錄
@@ -424,6 +424,17 @@
       return match ? match[1] : String(dateTimeStr);
     }
 
+    function applyCeremonyTitle(title) {
+      const finalTitle = (title || '').trim() || DEFAULT_TITLE;
+      document.getElementById('headerCeremonyTitle').textContent = finalTitle;
+      document.title = finalTitle;
+      const input = document.getElementById('ceremonyTitleInput');
+      if (document.activeElement !== input) {
+        input.value = finalTitle;
+      }
+      localStorage.setItem('fuhe_ceremony_title', finalTitle);
+    }
+
     async function loadGuests(manual = false) {
       setSyncStatus('loading', '同步中...');
       try {
@@ -431,6 +442,10 @@
         const data = await res.json();
         if (data.status === 'success' && Array.isArray(data.guests)) {
           guests = data.guests;
+          // 同步雲端典禮名稱（K2 儲存格）
+          if (typeof data.ceremonyTitle === 'string' && data.ceremonyTitle.trim() !== '') {
+            applyCeremonyTitle(data.ceremonyTitle);
+          }
           setSyncStatus('online', '已連線雲端試算表');
           if (manual) showToast('已同步最新貴賓資料');
         } else {
@@ -615,7 +630,6 @@
       document.getElementById('statRate').textContent = `${rate}%`;
       document.getElementById('progressBar').style.width = `${rate}%`;
 
-      // 若選擇「未紹介」，只篩選出尚未介紹的貴賓，並依類別順序排序
       let targetChecked = stageSortMode === 'unintroduced'
         ? checked.filter(g => !g.introduced)
         : checked;
@@ -872,11 +886,26 @@
       document.getElementById('adminLockScreen').classList.remove('hidden');
     }
 
-    function saveCeremonyTitle() {
+    // 更新典禮名稱並同步寫入 Google 試算表 K2 儲存格
+    async function saveCeremonyTitle() {
       const val = document.getElementById('ceremonyTitleInput').value.trim() || DEFAULT_TITLE;
-      localStorage.setItem('fuhe_ceremony_title', val);
-      document.getElementById('headerCeremonyTitle').textContent = val;
-      showToast('典禮名稱已更新');
+      const btn = document.getElementById('saveTitleBtn');
+      btn.disabled = true;
+      btn.textContent = '同步中...';
+      try {
+        const res = await postToSheet({ action: 'updateTitle', title: val });
+        if (res.status === 'success') {
+          applyCeremonyTitle(val);
+          showToast('典禮名稱已同步至雲端，所有設備將自動更新');
+        } else {
+          throw new Error(res.message);
+        }
+      } catch (err) {
+        alert('典禮名稱同步失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存名稱';
+      }
     }
 
     function renderAdminView() {
